@@ -1,4 +1,4 @@
 <resources>
     <!-- Put your Cloudflare address here -->
-    <string name="server_url" translatable="false">https://CHANGE-ME.workers.dev</string>
+    <string name="server_url" translatable="false">https://mastain-survey.prakharmastain9.workers.dev</string>
 </resources>
