@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create first admin</title>
+<body style="font:16px system-ui;max-width:360px;margin:24px auto;padding:0 16px"><h2>Create first admin</h2>
+<p><input id="key" type="password" placeholder="SETUP_KEY"><p><input id="userid" placeholder="User ID"><p><input id="email" type="email" placeholder="Email"><p><input id="password" type="password" placeholder="Password (8+)"><p><button id="go">Create admin</button><p id="out"></p>
+<script>go.onclick=async()=>{const b={};for(const i of ['key','userid','email','password'])b[i]=document.getElementById(i).value;const r=await fetch('/api/setup',{method:'POST',body:JSON.stringify(b)});const d=await r.json();out.textContent=r.ok?'Admin created. Open the main page and sign in.':d.error}</script>

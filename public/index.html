@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mastain Survey Admin</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,'Noto Sans Devanagari',sans-serif;margin:0}header{background:#073b91;color:#fff;border-bottom:4px solid #f6a21a;padding:12px 16px;display:flex;gap:12px;justify-content:space-between}main{padding:16px;max-width:1100px;margin:auto}input,select,button,textarea{font:inherit;padding:8px;margin:4px 4px 4px 0}button{background:#073b91;color:#fff;border:0;border-radius:4px}.w{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8886;padding:6px;text-align:left;white-space:nowrap}textarea{width:100%;box-sizing:border-box;height:9em}</style>
+<header><b>Mastain Survey</b><button id="lang">हिन्दी</button></header><main id="m"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const H={'User ID':'यूज़र आईडी',Password:'पासवर्ड','Sign in':'साइन इन','Forgot password':'पासवर्ड भूल गए',Visits:'विज़िट',From:'से',To:'तक',Show:'दिखाएँ','Download Excel':'एक्सेल डाउनलोड',Users:'यूज़र',Name:'नाम',Email:'ईमेल',Salesman:'सेल्समैन',Admin:'एडमिन','Add user':'यूज़र जोड़ें',Disable:'बंद करें',Enable:'चालू करें','Lists and radius':'सूचियाँ और दायरा','Nearby radius (m)':'पास का दायरा (मीटर)','Outlet types, one per line':'आउटलेट प्रकार, हर पंक्ति में एक','Milk brands, one per line':'दूध ब्रांड, हर पंक्ति में एक',Save:'सेव करें','Sign out':'साइन आउट'};
+let hi=0,token='';try{token=localStorage.t||''}catch{}
+const T=s=>hi&&H[s]||s,E=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i);
+const inp=(i,l,type='text')=>`<input id="${i}" type="${type}" placeholder="${T(l)}" aria-label="${T(l)}">`;
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{authorization:'Bearer '+token},body:b&&JSON.stringify(b)});const d=await r.json();if(!r.ok){if(r.status==401&&p!='login'){token='';draw()}alert(d.error);throw d}return d}
+let rows=[];
+const yn=x=>x?'Yes':'No',milk=s=>JSON.parse(s||'[]').map(m=>`${m.brand}: ${m.litres} L`).join(', ');
+const flat=v=>({Date:new Date(v.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),Salesman:v.salesman,Outlet:v.name,Type:v.type,Owner:v.owner,Contact:v.contact,Latitude:v.lat,Longitude:v.lng,'Sells milk':yn(v.sells_milk),Milk:milk(v.milk),'Sells dairy':yn(v.sells_dairy),Dairy:v.dairy,Cooler:yn(v.cooler),Remarks:v.remarks,'Time verified':yn(v.time_verified),'Last changed by':v.changed_by,'Changed at':v.changed_at?new Date(v.changed_at).toLocaleString('en-IN'):''});
+async function show(){const d=(i,e)=>$(i).value?Date.parse($(i).value+'T'+e+'+05:30'):'';rows=(await api(`visits?from=${d('f','00:00')}&to=${d('to','23:59:59')}`)).map(flat);
+$('t').innerHTML=rows.length?'<table><tr>'+Object.keys(rows[0]).map(k=>`<th>${k}`).join('')+rows.map(r=>'<tr>'+Object.values(r).map(x=>`<td>${E(x)}`).join('')).join('')+'</table>':'No visits for these dates.'}
+function excel(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),'Visits');XLSX.writeFile(w,'mastain-visits.xlsx')}
+async function login(){const d=await api('login',{userid:$('u').value,password:$('p').value});if(d.role!='admin')return alert('Admin only');token=d.token;try{localStorage.t=token}catch{}draw()}
+async function forgot(){const userid=$('u').value||prompt(T('User ID'));await api('forgot',{userid});const code=prompt('Code from email');if(!code)return;const password=prompt('New password (8+)');await api('reset',{userid,code,password});alert('Password changed')}
+async function add(){await api('users',{userid:$('nu').value,name:$('nn').value,email:$('ne').value,password:$('np').value,role:$('nr').value});draw()}
+async function toggle(id){await api('toggle',{id});draw()}
+async function save(){const l=i=>$(i).value.split('\n').map(s=>s.trim()).filter(Boolean);await api('settings',{radius:$('r').value,types:l('ty'),brands:l('br')});alert('Saved')}
+function out(){token='';try{localStorage.removeItem('t')}catch{}draw()}
+async function draw(){const m=$('m');if(!token){m.innerHTML=`${inp('u','User ID')}${inp('p','Password','password')}<button onclick="login()">${T('Sign in')}</button> <button onclick="forgot()">${T('Forgot password')}</button>`;return}
+const [c,us]=await Promise.all([api('config'),api('users')]);
+m.innerHTML=`<button onclick="out()">${T('Sign out')}</button><h2>${T('Visits')}</h2><label>${T('From')} <input type="date" id="f"></label> <label>${T('To')} <input type="date" id="to"></label> <button onclick="show()">${T('Show')}</button><button onclick="excel()">${T('Download Excel')}</button><div class="w" id="t"></div>
+<h2>${T('Users')}</h2><div class="w"><table>${us.map(u=>`<tr><td>${E(u.userid)}<td>${E(u.name)}<td>${E(u.email)}<td>${E(u.role)}<td><button onclick="toggle(${u.id})">${T(u.active?'Disable':'Enable')}</button>`).join('')}</table></div>${inp('nu','User ID')}${inp('nn','Name')}${inp('ne','Email','email')}${inp('np','Password','password')}<select id="nr"><option value="salesman">${T('Salesman')}<option value="admin">${T('Admin')}</select><button onclick="add()">${T('Add user')}</button>
+<h2>${T('Lists and radius')}</h2><label>${T('Nearby radius (m)')} <input id="r" type="number" value="${E(c.radius)}"></label><p>${T('Outlet types, one per line')}<textarea id="ty">${E(c.types.join('\n'))}</textarea><p>${T('Milk brands, one per line')}<textarea id="br">${E(c.brands.join('\n'))}</textarea><button onclick="save()">${T('Save')}</button>`;show()}
+$('lang').onclick=()=>{hi=1-hi;$('lang').textContent=hi?'English':'हिन्दी';draw()};draw();
+</script>
