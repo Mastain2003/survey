@@ -1,4 +1,4 @@
-package com.visitcam.app
+package com.mastain.survey.app
 
 import android.content.Context
 import android.content.SharedPreferences
