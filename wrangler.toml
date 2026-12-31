@@ -6,4 +6,4 @@ directory = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "mastain"
-database_id = "PASTE_YOUR_DATABASE_ID"
+database_id = "70f7ad62-a464-4cf9-ac1e-d99879b1ed8b"
